@@ -1,11 +1,12 @@
 """
 Start the maze simulation:
   Gazebo (Harmonic) + maze world  ->  spawn maze_bot  ->  ros_gz_bridge  ->  robot_state_publisher
-  optional: RViz, Foxglove bridge
+  optional: RViz, rosbag recording
 
   ros2 launch maze_bot sim.launch.py                      # Gazebo + RViz
-  ros2 launch maze_bot sim.launch.py rviz:=false foxglove:=true
+  ros2 launch maze_bot sim.launch.py rviz:=false         # Gazebo only
   ros2 launch maze_bot sim.launch.py headless:=true       # no Gazebo GUI (slow laptops)
+  ros2 launch maze_bot sim.launch.py record:=true         # also record a rosbag (see record.launch.py)
 """
 import os
 
@@ -25,8 +26,8 @@ def generate_launch_description():
     world = os.path.join(pkg, 'worlds', 'maze.sdf')
 
     rviz = LaunchConfiguration('rviz')
-    foxglove = LaunchConfiguration('foxglove')
     headless = LaunchConfiguration('headless')
+    record = LaunchConfiguration('record')
 
     # gz finds model://aruco_N through this path
     resource_path = AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', os.path.join(pkg, 'models'))
@@ -68,16 +69,18 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}],
         condition=IfCondition(rviz))
 
-    foxglove_node = Node(
-        package='foxglove_bridge', executable='foxglove_bridge',
-        parameters=[{'port': 8765, 'use_sim_time': True}],
-        condition=IfCondition(foxglove))
+    recorder = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'record.launch.py')),
+        launch_arguments={'camera': LaunchConfiguration('record_camera')}.items(),
+        condition=IfCondition(record))
 
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true', description='Start RViz'),
-        DeclareLaunchArgument('foxglove', default_value='false',
-                              description='Start foxglove_bridge on ws://localhost:8765'),
         DeclareLaunchArgument('headless', default_value='false',
                               description='Run Gazebo without its GUI'),
-        resource_path, gz, rsp, spawn, bridge, rviz_node, foxglove_node,
+        DeclareLaunchArgument('record', default_value='false',
+                              description='Record a rosbag (MCAP) in the current directory'),
+        DeclareLaunchArgument('record_camera', default_value='false',
+                              description='With record:=true, also record camera images (large!)'),
+        resource_path, gz, rsp, spawn, bridge, rviz_node, recorder,
     ])

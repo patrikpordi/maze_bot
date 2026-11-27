@@ -195,6 +195,8 @@
     <!-- wheel joint angles -> robot_state_publisher -> wheel TFs -->
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
       <topic>joint_states</topic>
+      <!-- default is every physics step (1 kHz), which floods RViz and rosbags -->
+      <update_rate>30</update_rate>
     </plugin>
   </gazebo>
 

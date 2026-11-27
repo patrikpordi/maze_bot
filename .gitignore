@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+maze_bot_20*/
+rosbag2_*/

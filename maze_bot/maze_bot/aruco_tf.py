@@ -130,7 +130,9 @@ class ArucoTF(Node):
 
         self.K = self.D = None
         self.tf_buffer = Buffer()
-        self.tf_listener = TransformListener(self.tf_buffer, self)
+        # spin_thread=True: /tf is received on its own thread, so the blocking lookup with a
+        # timeout in on_image() can actually wait for a new transform instead of stalling.
+        self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=True)
         self.tf_pub = TransformBroadcaster(self)
         self.img_pub = self.create_publisher(Image, 'aruco/image', 10)
         self.mk_pub = self.create_publisher(MarkerArray, 'aruco/markers', 10)

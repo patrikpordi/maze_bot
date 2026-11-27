@@ -9,8 +9,7 @@ positive angles = counter-clockwise, so +90 deg is the robot's LEFT.
 
 Three-state machine, evaluated every scan:
 
-    1. TURN_RIGHT  - something is in front (or the front-left is too close):
-                     rotate right on the spot.
+    1. TURN_RIGHT  - something is in front (within +-20 deg): rotate right on the spot.
     2. FIND_WALL   - no wall on the left: drive a left arc to go around the
                      corner / into the left opening.
     3. FOLLOW_WALL - wall on the left: drive forward and use a P-controller to
@@ -18,11 +17,12 @@ Three-state machine, evaluated every scan:
 
 Priority is 1 > 2 > 3. That's the whole algorithm.
 
-Debug topics for PlotJuggler / Foxglove:
+Debug topics for PlotJuggler:
     /wall_follower/front, /wall_follower/left, /wall_follower/error (std_msgs/Float32)
     /wall_follower/state (std_msgs/String)
 """
 import math
+import time
 from dataclasses import dataclass
 
 import rclpy
@@ -53,7 +53,12 @@ def _clean(r, range_max):
 
 
 def range_at(ranges, angle_min, angle_inc, deg, range_max=float('inf'), window=3):
-    """Range at an angle (degrees, 0 = front, + = left), median of +-window beams."""
+    """Range at an angle (degrees, 0 = front, + = left), median of +-window beams.
+
+    Assumes a full 360 deg scan: angles are wrapped modulo 2*pi onto the beam array.
+    With a limited field-of-view lidar, angles outside the scan would silently map to
+    the wrong beams - add a bounds check if you reuse this on such a sensor.
+    """
     n = len(ranges)
     vals = []
     for d in range(-window, window + 1):
@@ -122,14 +127,22 @@ class WallFollower(Node):
         self.state_pub = self.create_publisher(String, 'wall_follower/state', 10)
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         self.last_state = None
+        self.was_enabled = True
         self.get_logger().info('Wall follower ready - keeping my LEFT hand on the wall.')
 
     def params(self) -> Params:
         return Params(**{k: self.get_parameter(k).value for k in vars(Params())})
 
     def on_scan(self, msg: LaserScan):
-        if not self.get_parameter('enabled').value:
+        enabled = self.get_parameter('enabled').value
+        if not enabled:
+            if self.was_enabled:  # just paused: DiffDrive would keep the last command forever
+                self.stop()
+                self.last_state = None
+                self.get_logger().info('Paused (enabled=false) - robot stopped.')
+            self.was_enabled = False
             return
+        self.was_enabled = True
         v, w, state, dbg = compute_cmd(msg.ranges, msg.angle_min, msg.angle_increment,
                                        self.params(), msg.range_max)
         cmd = Twist()
@@ -146,6 +159,7 @@ class WallFollower(Node):
 
     def stop(self):
         self.cmd_pub.publish(Twist())
+        self.state_pub.publish(String(data='STOPPED'))
 
 
 def main():
@@ -160,6 +174,7 @@ def main():
     finally:
         if rclpy.ok():
             node.stop()
+            time.sleep(0.2)  # give DDS time to deliver the stop before the node is destroyed
         node.destroy_node()
         rclpy.try_shutdown()
 

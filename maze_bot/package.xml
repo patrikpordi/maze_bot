@@ -5,10 +5,15 @@
   <version>1.0.0</version>
   <description>Teaching package: diff-drive robot in a Gazebo maze with lidar, camera, IMU,
     ArUco markers, transformation-matrix demo and a left-hand wall follower.</description>
-  <maintainer email="you@example.com">Patrik Dominik Pördi</maintainer>
+  <maintainer email="pad@mmmi.sdu.dk">Patrik Dominik Pördi</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
@@ -23,6 +28,9 @@
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>teleop_twist_keyboard</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_simple_commander</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

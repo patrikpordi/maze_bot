@@ -7,7 +7,7 @@
   gz_type_name: "gz.msgs.Clock"
   direction: GZ_TO_ROS
 
-# ROS -> Gazebo: velocity commands (teleop, wall follower, Foxglove teleop panel)
+# ROS -> Gazebo: velocity commands (teleop, wall follower)
 - ros_topic_name: "/cmd_vel"
   gz_topic_name: "/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"
