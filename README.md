@@ -2,6 +2,7 @@
 
 A small differential-drive robot in a 6 × 6 m Gazebo maze. It has a 360° lidar, a front camera,
 an IMU and ArUco markers on the walls.
+- **Slides:** [https://docs.google.com/presentation/d/1IcTKEqVagxb2AG9sXe8DjJQhEayHv9wg/edit?usp=sharing&ouid=110871996945656347657&rtpof=true&sd=true]
 
 The repo holds two ROS 2 packages:
 
